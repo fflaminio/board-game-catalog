@@ -703,3 +703,6 @@ async function init() {
 }
 
 init();
+
+// Installable app (Android, Mac): offline fallback via service worker.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -25,6 +25,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
   - mark your favorites;
   - keep a play log with "Play it!": number of plays, share of all plays, last play.
   - Everyone can see them; only you can change them, with your password.
+- **Installable app**: on Android and Mac the site installs as an app with its own icon; it opens straight on the wall and works offline with the last version seen.
 - **Free to host**: GitHub and Cloudflare free plans, no server to manage. The AI assistant that reads your photos may have its own plan limits.
 
 ![A game card](docs/images/game-card-desktop.jpg)
@@ -215,6 +216,9 @@ Upload the images first, then the Excel file.
   - upload the new cover, the new thumbnail and the Excel file as in step 6.
 - **Fix a detail**: edit the Excel file and upload it again to `data`. The rules for each column are in the skill.
 - **Favorites and plays**: on your site, open a game. Tap the heart, or **Play it!** after a game night. The password is asked once per visit. **Undo** removes a play recorded by mistake within 10 seconds.
+- **Install the app**:
+  - Android (Chrome): open your site → menu **⋮ → Add to home screen → Install**;
+  - Mac: in Chrome, click the install icon at the right of the address bar; in Safari, **File → Add to Dock**.
 - **Change the password**:
   - in Cloudflare open your Worker → **Settings → Variables and Secrets**;
   - edit `ADMIN_PASSWORD` and deploy.
@@ -238,7 +242,7 @@ The site is plain HTML, CSS and JavaScript, with no framework. The build reads t
 |---|---|
 | `data/` | catalog Excel: sheet `Giochi` (one row per game) and sheet `Glossary` (definitions) |
 | `templates/` | the same Excel file, empty, to start a catalog from scratch |
-| `public/` | website: `index.html`, `css/`, `js/`, `fonts/`, `covers/` and `covers/thumbs/` |
+| `public/` | website: `index.html`, `css/`, `js/`, `fonts/`, `covers/` and `covers/thumbs/`; app install: `manifest.webmanifest`, `sw.js`, `icons/` |
 | `scripts/build-catalog.mjs` | Excel → `public/catalog.json`, with validation |
 | `src/worker.js` | API: `/api/state`, `/api/login`, `/api/favorite`, `/api/play`, `/api/play/undo` |
 | `migrations/` | D1 tables |
