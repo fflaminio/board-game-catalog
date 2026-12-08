@@ -7,7 +7,7 @@ description: Build or extend a Board Game Wall catalog. Turns photos of a board 
 
 Produces everything the site build needs, inside a copy of the `board-game-catalog` repository (or as files to upload, see step 7):
 
-- `data/Giochi_in_scatola_FINALE.xlsx`: sheet `Giochi` (one row per game) and sheet `Glossary` (definitions).
+- `data/Giochi_in_scatola_FINALE.xlsx`: sheet `Giochi` (one row per game), sheet `Glossary` (definitions) and sheet `QuickGuide` (optional setup checklists and rules recaps).
 - `public/covers/NNN.webp`: front cover per game (NNN = 3-digit game ID).
 - `public/covers/thumbs/NNN.webp`: thumbnail per game.
 
@@ -85,6 +85,16 @@ If no macro results, propose the closest one to the user.
 ## 4. Glossary (sheet `Glossary`)
 
 Columns: `Term` · `Type` (`Mechanic` or `Category`) · `Definition (max 10 words)`. Every Mechanic and Category used by any game needs exactly one row, in English, max 10 words. Without it the build stops. Reuse the existing rows; add only the missing terms; unused rows are allowed.
+
+## 4b. Quick guide (optional, sheet `QuickGuide`)
+
+Shown on the game card as **Quick Guide**: a setup checklist and a rules recap, in the language of the rulebook summary (the sample catalog uses Italian). Games without rows show the button as N/A.
+
+- Write it only from the official rulebook (or an equivalent official source) linked in `Link regolamento`; never from memory. If no reliable rulebook is available, add no rows.
+- Columns: `ID` · `Titolo` · `Sezione` (`Preparazione` or `Regole`) · `Gruppo` (Regole only: short heading, e.g. `IL TURNO`) · `Testo` · `Per giocatori` (Preparazione only, optional).
+- One row per setup step, in order; one row per rule point, grouped by `Gruppo`. Keep each text short (one or two sentences); `**word**` makes it bold.
+- `Per giocatori`: player-count details as chips, `2G: 1 · 3G: 2` (a label alone, like `2G`, is allowed).
+- Each game with rows needs at least one `Preparazione` and one `Regole` row.
 
 ## 5. Covers and thumbnails
 

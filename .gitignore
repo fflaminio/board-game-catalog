@@ -13,3 +13,4 @@ node_modules/
 
 # Generato dal build (npm run build): non va versionato
 public/catalog.json
+public/guides/

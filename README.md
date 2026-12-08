@@ -19,6 +19,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
   - description, players, duration and age;
   - a stats chart (effort, score, duration);
   - rulebook and music links;
+  - a **Quick Guide**: setup checklist with a GAME READY light, then a short rules recap;
   - category and mechanic chips with short definitions;
   - credit to BoardGameGeek (thanks, BGG!).
 - **Owner features**:
@@ -214,6 +215,7 @@ Upload the images first, then the Excel file.
 - **Add a game:**
   - in Claude, attach your current Excel file and write: *Use the board-game-catalog-from-photos skill to add this game:* followed by its name, its BoardGameGeek link or a photo of the box;
   - upload the new cover, the new thumbnail and the Excel file as in step 6.
+- **Add a quick guide**: ask Claude to write the setup checklist and rules recap from the game's rulebook into the `QuickGuide` sheet (rules in the skill), then upload the Excel file.
 - **Fix a detail**: edit the Excel file and upload it again to `data`. The rules for each column are in the skill.
 - **Favorites and plays**: on your site, open a game. Tap the heart, or **Play it!** after a game night. The password is asked once per visit. **Undo** removes a play recorded by mistake within 10 seconds.
 - **Install the app**:
@@ -240,7 +242,7 @@ The site is plain HTML, CSS and JavaScript, with no framework. The build reads t
 
 | Path | Content |
 |---|---|
-| `data/` | catalog Excel: sheet `Giochi` (one row per game) and sheet `Glossary` (definitions) |
+| `data/` | catalog Excel: sheet `Giochi` (one row per game), sheet `Glossary` (definitions) and sheet `QuickGuide` (optional quick guides) |
 | `templates/` | the same Excel file, empty, to start a catalog from scratch |
 | `public/` | website: `index.html`, `css/`, `js/`, `fonts/`, `covers/` and `covers/thumbs/`; app install: `manifest.webmanifest`, `sw.js`, `icons/` |
 | `scripts/build-catalog.mjs` | Excel → `public/catalog.json`, with validation |

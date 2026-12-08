@@ -1,10 +1,11 @@
-// Converts data/Giochi_in_scatola_FINALE.xlsx (sheet "Giochi") into public/catalog.json.
+// Converts data/Giochi_in_scatola_FINALE.xlsx (sheet "Giochi") into public/catalog.json,
+// and sheet "QuickGuide" (optional) into public/guides/<id>.json.
 // Run with: npm run build  (Cloudflare runs it at every deploy).
 // If the data has errors it stops the build and publishes nothing.
 // Messages are in English for everyone who reuses the project.
 
 import ExcelJS from 'exceljs';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +15,9 @@ const SHEET = 'Giochi';
 const COVERS_DIR = join(ROOT, 'public', 'covers');
 const THUMBS_DIR = join(COVERS_DIR, 'thumbs');
 const OUT_FILE = join(ROOT, 'public', 'catalog.json');
+const GUIDES_DIR = join(ROOT, 'public', 'guides');
+const GUIDE_SHEET = 'QuickGuide';
+const GUIDE_SECTIONS = { Preparazione: 'setup', Regole: 'rules' };
 
 const GLOSSARY_SHEET = 'Glossary';
 const GLOSSARY_MAX_WORDS = 10;
@@ -316,6 +320,49 @@ if (!gws) {
   }
 }
 
+// ---------- quick guide (setup checklist + rules recap, optional) ----------
+
+const guides = new Map();
+const qws = wb.getWorksheet(GUIDE_SHEET);
+if (qws) {
+  const ids = new Map(games.map((g) => [g.id, g]));
+  const lastGroup = new Map();
+  for (let r = 2; r <= qws.rowCount; r++) {
+    const row = qws.getRow(r);
+    const [idRaw, title, section, groupRaw, body, playersRaw] = [1, 2, 3, 4, 5, 6].map((c) => text(row.getCell(c)));
+    if (!idRaw && !section && !body) continue;
+    const at = `QuickGuide row ${r} (ID ${idRaw ?? '?'})`;
+    const id = toNumber(idRaw);
+    const game = ids.get(id);
+    if (!game) { errors.push(`${at}: no game with this ID in the Giochi sheet`); continue; }
+    if (title && title !== game.title) warnings.push(`${at}: Titolo "${title}" differs from the Giochi sheet ("${game.title}")`);
+    const kind = GUIDE_SECTIONS[section];
+    if (!kind) { errors.push(`${at}: invalid Sezione "${section}" (allowed: ${Object.keys(GUIDE_SECTIONS).join(', ')})`); continue; }
+    if (!body) { errors.push(`${at}: Testo (text) missing`); continue; }
+    const guide = guides.get(id) ?? guides.set(id, { setup: [], rules: [] }).get(id);
+    if (kind === 'setup') {
+      const players = [];
+      for (const part of (playersRaw ?? '').split('·').map((x) => x.trim()).filter(Boolean)) {
+        const m = part.match(/^([^:]+?)(?::\s*(.*))?$/);
+        if (m && m[1].trim().length <= 24) players.push([m[1].trim(), (m[2] ?? '').trim()]);
+        else errors.push(`${at}: invalid Per giocatori "${part}" (use 2G: 1 · 3G: 2, label up to 24 characters)`);
+      }
+      guide.setup.push(players.length ? { text: body, players } : { text: body });
+    } else {
+      const group = groupRaw ?? lastGroup.get(id);
+      if (!group) { errors.push(`${at}: Gruppo (group) missing for a Regole row`); continue; }
+      lastGroup.set(id, group);
+      const last = guide.rules[guide.rules.length - 1];
+      if (last && last.group === group) last.points.push(body);
+      else guide.rules.push({ group, points: [body] });
+    }
+  }
+  for (const [id, g] of guides) {
+    if (!g.setup.length || !g.rules.length) errors.push(`QuickGuide ID ${id}: both Preparazione and Regole rows are needed`);
+  }
+}
+for (const g of games) g.guide = guides.has(g.id);
+
 if (warnings.length) {
   console.warn(`\nWARNINGS (${warnings.length}): the site is published anyway`);
   warnings.forEach((w) => console.warn(`  - ${w}`));
@@ -325,8 +372,13 @@ if (errors.length) fail();
 games.sort((a, b) => a.id - b.id);
 mkdirSync(dirname(OUT_FILE), { recursive: true });
 writeFileSync(OUT_FILE, JSON.stringify({ version: 2, count: games.length, games, glossary }));
+rmSync(GUIDES_DIR, { recursive: true, force: true });
+if (guides.size) {
+  mkdirSync(GUIDES_DIR, { recursive: true });
+  for (const [id, g] of guides) writeFileSync(join(GUIDES_DIR, `${id}.json`), JSON.stringify({ id, ...g }));
+}
 console.log(
-  `OK: ${games.length} games, ${Object.keys(glossary.mechanics).length} mechanics, ${Object.keys(glossary.categories).length} categories -> public/catalog.json`,
+  `OK: ${games.length} games, ${Object.keys(glossary.mechanics).length} mechanics, ${Object.keys(glossary.categories).length} categories, ${guides.size} quick guides -> public/catalog.json`,
 );
 
 function fail() {

@@ -20,6 +20,8 @@ const ICONS = {
   book: '<path d="M4 5.5C4 4.7 4.7 4 5.5 4H19v14H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 1 2-2h13"/>',
   note: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   close: '<path d="M5 5l14 14M19 5L5 19"/>',
+  list: '<path d="M4 6l2 2 3-3.5M4 13l2 2 3-3.5M12 7h8M12 14h8M4 19.5h16"/>',
+  tick: '<path d="M4.5 12.5l5 5 10-11"/>',
   heart: '<path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 5 6.2 5c2 0 3.5 1.1 4.3 2.5h3C14.3 6.1 15.8 5 17.8 5 21 5 23.1 8.2 21.6 11.7 19.5 16.4 12 21 12 21z"/>',
 };
 const UNDO_SECONDS = 10;
@@ -73,7 +75,7 @@ let fixedEmpty = false; // the empty-wall message stays visible: catalog not loa
 
 const els = {
   app: $('#app'), head: $('#mHead'), panel: $('#panel'), wall: $('#wall'), grid: $('#grid'), empty: $('#empty'),
-  knobs: $('#knobs'), search: $('#search'), summary: $('#summary'), overlay: $('#overlay'),
+  knobs: $('#knobs'), search: $('#search'), summary: $('#summary'), overlay: $('#overlay'), guide: $('#guide'),
   counts: document.querySelectorAll('[data-count]'),
   favRow: $('#favRow'), favBtn: $('#favBtn'), toast: $('#toast'),
   pw: $('#pwDialog'), pwForm: $('#pwForm'), pwInput: $('#pwInput'), pwErr: $('#pwErr'), pwOk: $('#pwOk'),
@@ -554,7 +556,7 @@ function closeBtn(extra) {
 }
 
 function buildWide(g) {
-  const left = h('div', { class: 'col-left' }, coverEl(g), linkCol('rulebook', g), linkCol('music', g));
+  const left = h('div', { class: 'col-left' }, coverEl(g), guideBtn(g), linkCol('rulebook', g), linkCol('music', g));
   const mid = h('div', { class: 'col-mid' }, titleRow(g), h('p', { class: 'desc' }, g.description), dataGrid(g), playEl(g), creditsEl(g));
   const right = h('div', { class: 'col-chart' }, chartEl(g));
   return h('section', { class: 'card card--wide' }, closeBtn('card-close-abs'),
@@ -565,7 +567,7 @@ function buildNarrow(g) {
   return h('section', { class: 'card card--narrow' },
     h('div', { class: 'card-head' }, h('span', { class: 'label' }, 'GAME CARD'), closeBtn()),
     coverEl(g), titleRow(g), h('p', { class: 'desc' }, g.description), dataGrid(g),
-    h('div', { class: 'links' }, linkCol('rulebook', g), linkCol('music', g)),
+    h('div', { class: 'links' }, guideBtn(g), linkCol('rulebook', g), linkCol('music', g)),
     chartEl(g), playEl(g), h('div', { class: 'card-pills' }, pillsEl(g)), creditsEl(g));
 }
 
@@ -606,6 +608,13 @@ function openGame(id) {
   location.hash = `#game-${id}`;
 }
 
+function trapFocus(e, box) {
+  const f = [...box.querySelectorAll('a[href], button')].filter((x) => x.offsetParent !== null);
+  if (!f.length) return;
+  if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+  else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+}
+
 function closeGame() {
   if (openedByNav) history.back();
   else {
@@ -615,10 +624,157 @@ function closeGame() {
 }
 
 function route() {
-  const m = location.hash.match(/^#game-(\d+)$/);
+  const m = location.hash.match(/^#game-(\d+)(\/guide)?$/);
   const g = m && byId.get(Number(m[1]));
-  if (g) showCard(g);
-  else hideCard();
+  if (g) {
+    if (g !== current) { hideGuide(); showCard(g); }
+    if (m[2] && g.guide) showGuide(g);
+    else hideGuide();
+  } else {
+    hideGuide();
+    hideCard();
+  }
+}
+
+// ---------- quick guide: setup checklist + rules recap (Italian, from the rulebook) ----------
+
+const guideCache = new Map();
+let guideOpen = null; // id of the game whose guide is on screen
+let guideByNav = false;
+
+function guideBtn(g) {
+  if (!g.guide) {
+    return h('div', { class: 'link-col qg-col' },
+      h('button', { type: 'button', class: 'keycap wide qg-na', 'aria-disabled': 'true' }, icon('list'), 'Quick Guide', h('span', { class: 'tag' }, 'N/A')),
+      h('div', { class: 'link-cap' }, 'Not available for this game'));
+  }
+  return h('div', { class: 'link-col qg-col' },
+    h('button', { type: 'button', class: 'keycap wide qg-open', onclick: () => openGuide(g.id) }, icon('list'), 'Quick Guide', h('span', { class: 'tag' }, 'IT')),
+    h('div', { class: 'link-cap' }, 'Setup checklist · rules recap'));
+}
+
+function openGuide(id) {
+  guideByNav = true;
+  location.hash = `#game-${id}/guide`;
+}
+
+function closeGuide() {
+  if (guideByNav) history.back();
+  else {
+    history.replaceState(null, '', `#game-${guideOpen}`);
+    hideGuide();
+  }
+}
+
+// "**word**" in the Excel text becomes bold; everything else stays plain text
+function rich(s) {
+  return s.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? h('b', null, part) : part));
+}
+
+function loadDone(id) {
+  try { return new Set(JSON.parse(sessionStorage.getItem(`qg-${id}`)) || []); } catch { return new Set(); }
+}
+
+function saveDone(id, done) {
+  try { sessionStorage.setItem(`qg-${id}`, JSON.stringify([...done])); } catch { /* storage unavailable: keep in memory */ }
+}
+
+async function showGuide(g) {
+  if (guideOpen === g.id) return;
+  guideOpen = g.id;
+  els.overlay.inert = true;
+  els.guide.hidden = false;
+  els.guide.replaceChildren(h('div', { class: 'qg-msg lcd' }, 'LOADING…'));
+  let data = guideCache.get(g.id);
+  if (!data) {
+    try {
+      const res = await fetch(`/guides/${g.id}.json`);
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+      guideCache.set(g.id, data);
+    } catch {
+      data = null;
+    }
+  }
+  if (guideOpen !== g.id) return; // closed while loading
+  els.guide.replaceChildren(...guideView(g, data));
+  els.guide.querySelector('.qg-close').focus({ preventScroll: true });
+}
+
+function hideGuide() {
+  if (guideOpen == null) return;
+  guideOpen = null;
+  guideByNav = false;
+  els.guide.hidden = true;
+  els.guide.replaceChildren();
+  els.overlay.inert = false;
+  const btn = els.overlay.querySelector('.qg-open');
+  if (btn) btn.focus({ preventScroll: true });
+}
+
+function guideView(g, data) {
+  const head = h('header', { class: 'qg-head' },
+    h('div', { class: 'qg-title' }, h('div', { class: 'label' }, 'QUICK GUIDE'), h('h2', { id: 'guideTitle' }, g.title)),
+    h('button', { type: 'button', class: 'keycap icon-btn qg-close', 'aria-label': 'Close the quick guide', onclick: closeGuide }, icon('close', 22, 2.5)));
+  if (!data) {
+    return [head, h('div', { class: 'qg-msg lcd' }, 'Guide not available offline. Try again with a connection.')];
+  }
+
+  const done = new Set([...loadDone(g.id)].filter((i) => i < data.setup.length));
+  const total = data.setup.length;
+  const count = h('span', { class: 'lcd qg-count' });
+  const srState = h('span', { class: 'sr-only' });
+  const ready = h('div', { class: 'ready', role: 'status' }, h('span', { class: 'lamp', 'aria-hidden': 'true' }), h('span', { class: 'ready-txt', 'aria-hidden': 'true' }, 'GAME READY'), srState);
+  head.insertBefore(ready, head.lastElementChild);
+
+  const steps = data.setup.map((st, i) => {
+    const btn = h('button', { type: 'button', class: 'qg-step', role: 'checkbox', 'aria-checked': String(done.has(i)) },
+      h('span', { class: 'qg-box' }, icon('tick', 24, 3.2)),
+      h('span', { class: 'qg-txt' }, h('span', { class: 'qg-n' }, `STEP ${String(i + 1).padStart(2, '0')}`), rich(st.text),
+        st.players ? h('span', { class: 'qg-pc' }, st.players.map(([k, v]) => h('span', { class: v ? null : 'solo' }, h('b', null, k), v || null))) : null));
+    btn.addEventListener('click', () => {
+      if (done.has(i)) done.delete(i); else done.add(i);
+      btn.setAttribute('aria-checked', String(done.has(i)));
+      paint();
+    });
+    return h('li', null, btn);
+  });
+  const paint = () => {
+    const ok = done.size === total;
+    count.textContent = `${done.size}/${total}`;
+    ready.classList.toggle('on', ok);
+    srState.textContent = ok ? 'Game ready' : `Setup ${done.size} of ${total}`;
+    saveDone(g.id, done);
+  };
+  const reset = h('button', { type: 'button', class: 'qg-reset', onclick: () => {
+    done.clear();
+    steps.forEach((li) => li.firstElementChild.setAttribute('aria-checked', 'false'));
+    paint();
+  } }, 'RESET');
+
+  const setup = h('section', { class: 'qg-sec', id: 'qg-setup', 'aria-labelledby': 'qgSetupTitle' },
+    h('div', { class: 'qg-sec-head' }, h('h3', { class: 'label', id: 'qgSetupTitle' }, '1 · PREPARAZIONE'), h('span', { class: 'rule' }), reset),
+    h('ol', { class: 'qg-list' }, steps));
+  const rules = h('section', { class: 'qg-sec', id: 'qg-rules', 'aria-labelledby': 'qgRulesTitle' },
+    h('div', { class: 'qg-sec-head' }, h('h3', { class: 'label', id: 'qgRulesTitle' }, '2 · REGOLE'), h('span', { class: 'rule' })),
+    data.rules.map((r) => h('div', { class: 'qg-group' }, h('h4', null, r.group, h('span', { class: 'rule' })),
+      h('ul', { class: 'qg-points' }, r.points.map((p) => h('li', null, rich(p)))))));
+  const foot = h('footer', { class: 'qg-foot' }, linkCol('rulebook', g),
+    h('p', { class: 'link-cap' }, 'Sintesi del regolamento: in caso di dubbio vale il regolamento.'));
+
+  const body = h('div', { class: 'qg-body' }, h('div', { class: 'qg-inner' }, setup, rules, foot));
+  const tab = (label, target, extra) => h('button', { type: 'button', class: 'qg-tab', 'aria-controls': target.id, onclick: () => target.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, label, extra);
+  const tabs = [tab('PREPARAZIONE', setup, count), tab('REGOLE', rules)];
+  const mark = () => {
+    const onRules = rules.getBoundingClientRect().top - body.getBoundingClientRect().top < body.clientHeight / 3
+      || body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    tabs[0].setAttribute('aria-current', String(!onRules));
+    tabs[1].setAttribute('aria-current', String(onRules));
+  };
+  body.addEventListener('scroll', mark, { passive: true });
+  paint();
+  requestAnimationFrame(mark);
+  return [head, h('nav', { class: 'qg-nav', 'aria-label': 'Quick guide sections' }, tabs), body];
 }
 
 // ---------- init ----------
@@ -660,17 +816,17 @@ async function init() {
   });
   document.addEventListener('keydown', (e) => {
     if (els.pw.open) return; // the password dialog handles its own keys
+    if (guideOpen != null) {
+      if (e.key === 'Escape') closeGuide();
+      else if (e.key === 'Tab') trapFocus(e, els.guide);
+      return;
+    }
     if (e.key === 'Escape') {
       const open = current && els.overlay.querySelectorAll('.pill.open');
       if (open && open.length) open.forEach((p) => p.classList.remove('open'));
       else if (current) closeGame();
       else closeSheet();
-    } else if (e.key === 'Tab' && current) {
-      const f = [...els.overlay.querySelectorAll('a[href], button')].filter((x) => x.offsetParent !== null);
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
-    }
+    } else if (e.key === 'Tab' && current) trapFocus(e, els.overlay);
   });
   window.addEventListener('hashchange', route);
 
