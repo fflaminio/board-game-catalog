@@ -4,7 +4,7 @@ Create a responsive catalog of your own board game collection, simply by photogr
 
 From a slightly geeky board game lover to board game lovers: an open, free project, built with free tools.
 
-**Live example:** https://board-game-catalog.fflaminio.workers.dev
+**Live example:** https://board-game-catalog.fflaminio.workers.dev (site in English; the sample quick guides are in Italian)
 
 ![The wall of games with the analog filter panel](docs/images/wall-desktop.jpg)
 
@@ -19,9 +19,9 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
   - description, players, duration and age;
   - a stats chart (effort, score, duration);
   - rulebook and music links;
-  - a **Quick Guide**: setup checklist with a GAME READY light, then a short rules recap;
+  - a **Quick Guide**: setup checklist with a GAME READY light, then a short rules recap, written only from the official rulebook (N/A when there is none);
   - category and mechanic chips with short definitions;
-  - credit to BoardGameGeek (thanks, BGG!).
+  - credits and a link to the source: BoardGameGeek (thanks, BGG!) or, for games not listed there, the publisher's site.
 - **Owner features**:
   - mark your favorites;
   - keep a play log with "Play it!": number of plays, share of all plays, last play.
@@ -245,7 +245,7 @@ The site is plain HTML, CSS and JavaScript, with no framework. The build reads t
 | `data/` | catalog Excel: sheet `Giochi` (one row per game), sheet `Glossary` (definitions) and sheet `QuickGuide` (optional quick guides) |
 | `templates/` | the same Excel file, empty, to start a catalog from scratch |
 | `public/` | website: `index.html`, `css/`, `js/`, `fonts/`, `covers/` and `covers/thumbs/`; app install: `manifest.webmanifest`, `sw.js`, `icons/` |
-| `scripts/build-catalog.mjs` | Excel → `public/catalog.json`, with validation |
+| `scripts/build-catalog.mjs` | Excel → `public/catalog.json` and `public/guides/<id>.json` (generated, not versioned), with validation |
 | `src/worker.js` | API: `/api/state`, `/api/login`, `/api/favorite`, `/api/play`, `/api/play/undo` |
 | `migrations/` | D1 tables |
 | `skills/board-game-catalog-from-photos/` | AI skill: photos → Excel, covers and thumbnails |
@@ -265,7 +265,8 @@ npx wrangler dev
 
 ## Data, images and credits
 
-- **Game data**: most of it comes from [BoardGameGeek](https://boardgamegeek.com), whose terms allow non-commercial use with attribution. Every game card links to its BoardGameGeek page.
+- **Game data**: most of it comes from [BoardGameGeek](https://boardgamegeek.com), whose terms allow non-commercial use with attribution. Every game card links to its source: the BoardGameGeek page or, for games not listed there, the publisher's site.
+- **Quick guides**: short summaries of the official rulebooks, which belong to their publishers. The game card links to the full rulebook when available.
 - **Cover images**: they belong to their publishers. The sample covers are included only as a demo: use covers of your own games.
 - **Music**: links point to [Melodice](https://melodice.org) playlists.
 - **Fonts**: Fredoka, Nunito and Share Tech Mono are under the SIL Open Font License (see `public/fonts/LICENSES.txt`).
