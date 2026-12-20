@@ -19,7 +19,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
   - description, players, duration and age;
   - a stats chart (effort, score, duration);
   - rulebook and music links;
-  - a **Quick Guide**: setup checklist with a GAME READY light, then a short rules recap, written only from the official rulebook (N/A when there is none);
+  - a **Quick Guide**: setup checklist with a GAME READY light, then a short rules recap, written only from the official rulebook (N/A when there is none). Tick each step, see player-count details at a glance, RESET for the next game;
   - category and mechanic chips with short definitions;
   - credits and a link to the source: BoardGameGeek (thanks, BGG!) or, for games not listed there, the publisher's site.
 - **Owner features**:
@@ -31,7 +31,9 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
 
 ![A game card](docs/images/game-card-desktop.jpg)
 
-![On mobile: wall, filters and game card](docs/images/mobile.jpg)
+![The Quick Guide: setup checklist and rules recap](docs/images/quick-guide-desktop.jpg)
+
+![On mobile: wall, filters, game card and Quick Guide](docs/images/mobile.jpg)
 
 ## Contents
 
