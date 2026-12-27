@@ -168,12 +168,14 @@ a:hover { color: var(--cta2); }
 
 .pw { width: min(360px, calc(100% - 32px)); padding: 22px; color: var(--ink); background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 8px 8px 0 var(--ink); }
 .pw::backdrop { background: rgba(42, 31, 22, .6); }
-.pw form { display: flex; flex-direction: column; gap: 12px; }
+.pw form, .share { display: flex; flex-direction: column; gap: 12px; }
 .pw-title { font-size: 15px; letter-spacing: .14em; }
 .pw .hint { margin: -6px 0 0; font-size: 13px; }
 .pw .lcd-input { text-transform: none; letter-spacing: .2em; }
 .pw-err { margin: 0; min-height: 18px; font-size: 13px; font-weight: 800; color: #9E1F0E; }
 .pw-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.share .lcd-input { letter-spacing: 0; }
+.share-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
 .keycap.ghost { background: var(--mech); color: var(--ink); border-color: var(--mech-edge); box-shadow: 0 5px 0 var(--mech-edge); }
 .keycap.ghost:hover { color: var(--ink); }
 .keycap:disabled { cursor: progress; filter: saturate(.7); }
@@ -251,11 +253,12 @@ a:hover { color: var(--cta2); }
 .card--wide .credits { margin-top: auto; }
 .card--wide .play { width: 300px; align-self: center; margin-top: 4px; }
 .card--wide .card-pills { border-top: 2px solid var(--edge); padding-top: 18px; }
-.card-close-abs { position: absolute; right: -18px; top: -18px; z-index: 6; }
+/* share and close: straddle the top corners and stay in view while the card scrolls */
+.card-bar { position: sticky; top: -20px; z-index: 6; height: 0; margin: -44px -46px 22px; display: flex; justify-content: space-between; }
 
 /* narrow card (phones and tablets) */
 .card--narrow { width: 100%; max-width: 640px; min-height: 100%; padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 18px; }
-.card--narrow .card-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.card--narrow .card-head { position: sticky; top: -8px; z-index: 6; margin: -16px -16px -8px; padding: 16px 16px 8px; display: flex; align-items: center; justify-content: space-between; background: var(--card); border-radius: inherit; }
 .card--narrow .card-head .label { font-size: 14px; letter-spacing: .14em; color: var(--muted); }
 .card--narrow .cover { width: min(300px, 100%); align-self: center; }
 .card--narrow h2 { font-size: 32px; }
@@ -267,6 +270,7 @@ a:hover { color: var(--cta2); }
 .card--narrow .pill-btn { height: 40px; }
 @media (min-width: 700px) {
   .overlay { padding: 24px; }
+  .card--narrow .card-head { top: -32px; } /* sticky offsets start inside the overlay padding */
   .card--narrow { min-height: 0; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 8px 8px 0 var(--ink), 0 22px 50px rgba(0, 0, 0, .4); }
 }
 @media (min-width: 1100px) { .overlay { padding: 32px 24px; } }

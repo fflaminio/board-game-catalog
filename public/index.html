@@ -82,6 +82,19 @@
     </div>
   </form>
 </dialog>
+<dialog class="pw" id="shareDialog" aria-labelledby="shareTitle">
+  <div class="share">
+    <div class="label pw-title" id="shareTitle">SHARE THIS GAME</div>
+    <input class="lcd lcd-input" id="shareUrl" type="text" readonly aria-label="Link to this game">
+    <div class="share-grid">
+      <button type="button" class="keycap" id="shareCopy" autofocus>Copy link</button>
+      <a class="keycap" id="shareWhatsApp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="keycap" id="shareTelegram" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a class="keycap" id="shareEmail">Email</a>
+    </div>
+    <div class="pw-actions"><button type="button" class="keycap ghost" id="shareCancel">Cancel</button></div>
+  </div>
+</dialog>
 <div class="toast lcd" id="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p style="padding:24px;font-family:sans-serif">This catalog needs JavaScript to filter and show the games.</p></noscript>
 </body>

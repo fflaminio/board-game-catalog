@@ -20,6 +20,7 @@ const ICONS = {
   book: '<path d="M4 5.5C4 4.7 4.7 4 5.5 4H19v14H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 1 2-2h13"/>',
   note: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   close: '<path d="M5 5l14 14M19 5L5 19"/>',
+  share: '<circle cx="18" cy="5" r="2.8"/><circle cx="6" cy="12" r="2.8"/><circle cx="18" cy="19" r="2.8"/><path d="M8.5 10.6l7-4.1M8.5 13.4l7 4.1"/>',
   list: '<path d="M4 6l2 2 3-3.5M4 13l2 2 3-3.5M12 7h8M12 14h8M4 19.5h16"/>',
   tick: '<path d="M4.5 12.5l5 5 10-11"/>',
   heart: '<path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 5 6.2 5c2 0 3.5 1.1 4.3 2.5h3C14.3 6.1 15.8 5 17.8 5 21 5 23.1 8.2 21.6 11.7 19.5 16.4 12 21 12 21z"/>',
@@ -77,7 +78,7 @@ const els = {
   app: $('#app'), head: $('#mHead'), panel: $('#panel'), wall: $('#wall'), grid: $('#grid'), empty: $('#empty'),
   knobs: $('#knobs'), search: $('#search'), summary: $('#summary'), overlay: $('#overlay'), guide: $('#guide'),
   counts: document.querySelectorAll('[data-count]'),
-  favRow: $('#favRow'), favBtn: $('#favBtn'), toast: $('#toast'),
+  favRow: $('#favRow'), favBtn: $('#favBtn'), toast: $('#toast'), share: $('#shareDialog'),
   pw: $('#pwDialog'), pwForm: $('#pwForm'), pwInput: $('#pwInput'), pwErr: $('#pwErr'), pwOk: $('#pwOk'),
 };
 
@@ -551,21 +552,58 @@ function titleRow(g) {
   return h('div', { class: 'title-row' }, h('h2', { id: 'cardTitle' }, g.title), g.year ? h('span', { class: 'year' }, String(g.year)) : null);
 }
 
-function closeBtn(extra) {
-  return h('button', { type: 'button', class: `keycap icon-btn ${extra || ''}`, 'aria-label': 'Close', onclick: closeGame }, icon('close', 22, 2.5));
+// Native share sheet where the browser has one, otherwise a small menu with the main channels.
+async function shareGame() {
+  const title = `${current.title} · Board Game Wall`;
+  const url = `${location.origin}/#game-${current.id}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: title, url });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; // cancelled or already open
+    }
+  }
+  const t = encodeURIComponent(title);
+  const u = encodeURIComponent(url);
+  $('#shareWhatsApp').href = `https://wa.me/?text=${t}%20${u}`;
+  $('#shareTelegram').href = `https://t.me/share/url?url=${u}&text=${t}`;
+  $('#shareEmail').href = `mailto:?subject=${t}&body=${u}`;
+  $('#shareUrl').value = url;
+  els.share.showModal();
+}
+
+async function copyShareLink() {
+  const field = $('#shareUrl');
+  try {
+    await navigator.clipboard.writeText(field.value);
+  } catch {
+    field.select(); // clipboard not allowed: leave the link selected for a manual copy
+    return;
+  }
+  els.share.close();
+  toast('Link copied.');
+}
+
+function shareBtn() {
+  return h('button', { type: 'button', class: 'keycap icon-btn', 'aria-label': 'Share this game', onclick: shareGame }, icon('share', 22, 2.2));
+}
+
+function closeBtn() {
+  return h('button', { type: 'button', class: 'keycap icon-btn card-close', 'aria-label': 'Close', onclick: closeGame }, icon('close', 22, 2.5));
 }
 
 function buildWide(g) {
   const left = h('div', { class: 'col-left' }, coverEl(g), guideBtn(g), linkCol('rulebook', g), linkCol('music', g));
   const mid = h('div', { class: 'col-mid' }, titleRow(g), h('p', { class: 'desc' }, g.description), dataGrid(g), playEl(g), creditsEl(g));
   const right = h('div', { class: 'col-chart' }, chartEl(g));
-  return h('section', { class: 'card card--wide' }, closeBtn('card-close-abs'),
+  return h('section', { class: 'card card--wide' }, h('div', { class: 'card-bar' }, shareBtn(), closeBtn()),
     h('div', { class: 'card-top' }, left, mid, right), h('div', { class: 'card-pills' }, pillsEl(g)));
 }
 
 function buildNarrow(g) {
   return h('section', { class: 'card card--narrow' },
-    h('div', { class: 'card-head' }, h('span', { class: 'label' }, 'GAME CARD'), closeBtn()),
+    h('div', { class: 'card-head' }, shareBtn(), h('span', { class: 'label' }, 'GAME CARD'), closeBtn()),
     coverEl(g), titleRow(g), h('p', { class: 'desc' }, g.description), dataGrid(g),
     h('div', { class: 'links' }, guideBtn(g), linkCol('rulebook', g), linkCol('music', g)),
     chartEl(g), playEl(g), h('div', { class: 'card-pills' }, pillsEl(g)), creditsEl(g));
@@ -580,7 +618,7 @@ function renderCard() {
   inner.setAttribute('aria-modal', 'true');
   inner.setAttribute('aria-labelledby', 'cardTitle');
   paintPlayCap();
-  if (!els.pw.open) els.overlay.querySelector('button').focus({ preventScroll: true });
+  if (!els.pw.open) els.overlay.querySelector('.card-close').focus({ preventScroll: true });
 }
 
 function showCard(g) {
@@ -807,6 +845,9 @@ async function init() {
   els.pw.addEventListener('close', () => {
     if (pwResolve) { const done = pwResolve; pwResolve = null; done(null); }
   });
+  $('#shareCopy').addEventListener('click', copyShareLink);
+  $('#shareCancel').addEventListener('click', () => els.share.close());
+  els.share.addEventListener('click', (e) => { if (e.target.closest('a')) els.share.close(); });
   els.search.addEventListener('input', () => { state.q = els.search.value.trim(); applyFilters(); });
   desktopMq.addEventListener('change', () => { if (desktopMq.matches) closeSheet(); });
   wideMq.addEventListener('change', () => { if (current) renderCard(); });
@@ -815,7 +856,7 @@ async function init() {
     else if (!e.target.closest('.pill')) els.overlay.querySelectorAll('.pill.open').forEach((p) => p.classList.remove('open'));
   });
   document.addEventListener('keydown', (e) => {
-    if (els.pw.open) return; // the password dialog handles its own keys
+    if (els.pw.open || els.share.open) return; // open dialogs handle their own keys
     if (guideOpen != null) {
       if (e.key === 'Escape') closeGuide();
       else if (e.key === 'Tab') trapFocus(e, els.guide);
