@@ -10,7 +10,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
 
 ## What you get
 
-- **A colorful wall of your own games**: every game is a tile on a vertical wall. It works on desktop and mobile.
+- **A colorful wall of your own games**: every game is a tile on a vertical wall. Favorites come first, then all the others, each group in alphabetical order. It works on desktop and mobile.
 - **Analog vintage filters**: pick the right game for any occasion, easily and with a bit of fun:
   - four knobs: Duration, Players, Effort, Category;
   - a keyword search;
@@ -24,7 +24,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
   - a share button, always in view, that sends a direct link to the game, with its cover as preview;
   - credits and a link to the source: BoardGameGeek (thanks, BGG!) or, for games not listed there, the publisher's site.
 - **Owner features**:
-  - mark your favorites;
+  - mark your favorites: they move to the top of the wall automatically;
   - keep a play log with "Play it!": number of plays, share of all plays, last play.
   - Everyone can see them; only you can change them, with your password.
 - **Installable app**: on Android and Mac the site installs as an app with its own icon; it opens straight on the wall and works offline with the last version seen.

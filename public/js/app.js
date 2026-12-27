@@ -26,6 +26,7 @@ const ICONS = {
   heart: '<path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 5 6.2 5c2 0 3.5 1.1 4.3 2.5h3C14.3 6.1 15.8 5 17.8 5 21 5 23.1 8.2 21.6 11.7 19.5 16.4 12 21 12 21z"/>',
 };
 const UNDO_SECONDS = 10;
+const LIVE_WAIT_MS = 800;
 
 // ---------- tiny DOM helpers ----------
 
@@ -118,6 +119,20 @@ function applyFilters() {
   els.counts.forEach((e) => { e.textContent = count; });
   els.summary.textContent = summaryText();
   els.empty.hidden = fixedEmpty ? false : count > 0 || !games.length;
+}
+
+// Wall order: favorites first, then by title. Runs again whenever the favorites change.
+const byTitle = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+function sortWall() {
+  games.sort((a, b) => live.favs.has(b.id) - live.favs.has(a.id) || byTitle.compare(a.title, b.title) || a.id - b.id);
+  const tiles = games.map((g) => g._tile);
+  if (tiles.every((t, i) => t === els.grid.children[i])) return;
+  const focused = els.grid.contains(document.activeElement) ? document.activeElement : null;
+  const top = els.wall.scrollTop;
+  els.grid.replaceChildren(...tiles);
+  els.wall.scrollTop = top;
+  if (focused) focused.focus({ preventScroll: true });
 }
 
 // ---------- knobs ----------
@@ -344,6 +359,7 @@ function paintFavs() {
     btn.setAttribute('aria-pressed', String(on));
     btn.setAttribute('aria-label', on ? 'Remove from favorites' : 'Add to favorites');
   }
+  sortWall();
   if (state.fav) applyFilters();
 }
 
@@ -871,6 +887,7 @@ async function init() {
   });
   window.addEventListener('hashchange', route);
 
+  const liveLoaded = loadLive();
   try {
     const res = await fetch('/catalog.json');
     if (!res.ok) throw new Error(res.status);
@@ -888,7 +905,9 @@ async function init() {
     g._hay = norm([g.title, g.bgg.name, g.designer, g.publisher, g.description, ...g.mechanics, ...g.categories].filter(Boolean).join(' '));
     g._tile = makeTile(g);
   }
-  els.grid.replaceChildren(...games.map((g) => g._tile));
+  // favorites usually arrive with the catalog: a short wait avoids showing the wall and then reordering it
+  await Promise.race([liveLoaded, new Promise((done) => { setTimeout(done, LIVE_WAIT_MS); })]);
+  paintFavs();
   applyFilters();
   if (!games.length) {
     fixedEmpty = true;
@@ -896,7 +915,6 @@ async function init() {
     els.empty.replaceChildren('No games in the catalog yet.', h('br'), h('span', null, 'Add your games to the Excel file and publish it.'));
   }
   route();
-  loadLive();
 }
 
 init();
