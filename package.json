@@ -9,7 +9,8 @@
     "deploy": "npx wrangler d1 migrations apply DB --remote && npx wrangler deploy"
   },
   "dependencies": {
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "sharp": "^0.35.6"
   },
   "cloudflare": {
     "bindings": {

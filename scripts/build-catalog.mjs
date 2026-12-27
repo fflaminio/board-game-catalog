@@ -1,10 +1,12 @@
 // Converts data/Giochi_in_scatola_FINALE.xlsx (sheet "Giochi") into public/catalog.json,
 // and sheet "QuickGuide" (optional) into public/guides/<id>.json.
+// Also draws public/share/<id>.jpg, the picture shown by chats when a game link is shared.
 // Run with: npm run build  (Cloudflare runs it at every deploy).
 // If the data has errors it stops the build and publishes nothing.
 // Messages are in English for everyone who reuses the project.
 
 import ExcelJS from 'exceljs';
+import sharp from 'sharp';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +18,7 @@ const COVERS_DIR = join(ROOT, 'public', 'covers');
 const THUMBS_DIR = join(COVERS_DIR, 'thumbs');
 const OUT_FILE = join(ROOT, 'public', 'catalog.json');
 const GUIDES_DIR = join(ROOT, 'public', 'guides');
+const SHARE_DIR = join(ROOT, 'public', 'share');
 const GUIDE_SHEET = 'QuickGuide';
 const GUIDE_SECTIONS = { Preparazione: 'setup', Regole: 'rules' };
 
@@ -377,6 +380,14 @@ if (guides.size) {
   mkdirSync(GUIDES_DIR, { recursive: true });
   for (const [id, g] of guides) writeFileSync(join(GUIDES_DIR, `${id}.json`), JSON.stringify({ id, ...g }));
 }
+// JPEG 1200×630: the format every chat and social network accepts for link previews
+rmSync(SHARE_DIR, { recursive: true, force: true });
+mkdirSync(SHARE_DIR, { recursive: true });
+await Promise.all(games.map(async (g) => {
+  const cover = await sharp(join(ROOT, 'public', g.cover)).resize(1120, 590, { fit: 'inside' }).toBuffer();
+  await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#DFCEA6' } })
+    .composite([{ input: cover }]).jpeg({ quality: 82 }).toFile(join(SHARE_DIR, `${g.id}.jpg`));
+}));
 console.log(
   `OK: ${games.length} games, ${Object.keys(glossary.mechanics).length} mechanics, ${Object.keys(glossary.categories).length} categories, ${guides.size} quick guides -> public/catalog.json`,
 );

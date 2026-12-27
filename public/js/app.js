@@ -555,7 +555,7 @@ function titleRow(g) {
 // Native share sheet where the browser has one, otherwise a small menu with the main channels.
 async function shareGame() {
   const title = `${current.title} · Board Game Wall`;
-  const url = `${location.origin}/#game-${current.id}`;
+  const url = `${location.origin}/game/${current.id}`; // this address carries the cover preview (src/worker.js)
   if (navigator.share) {
     try {
       await navigator.share({ title, text: title, url });

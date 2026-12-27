@@ -21,7 +21,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
   - rulebook and music links;
   - a **Quick Guide**: setup checklist with a GAME READY light, then a short rules recap, written only from the official rulebook (N/A when there is none). Tick each step, see player-count details at a glance, RESET for the next game;
   - category and mechanic chips with short definitions;
-  - a share button, always in view, that sends a direct link to the game;
+  - a share button, always in view, that sends a direct link to the game, with its cover as preview;
   - credits and a link to the source: BoardGameGeek (thanks, BGG!) or, for games not listed there, the publisher's site.
 - **Owner features**:
   - mark your favorites;

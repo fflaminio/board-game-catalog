@@ -1,5 +1,5 @@
 // Board Game Wall — API (Cloudflare Worker). Static files are served from ./public;
-// only /api/* reaches this code (see run_worker_first in wrangler.jsonc).
+// only /api/* (see run_worker_first in wrangler.jsonc) and /game/<id>, the links people share, reach this code.
 //
 // Bindings: DB (D1 board-game-db), ASSETS (static files), ADMIN_PASSWORD (secret).
 // Public read: GET /api/state. Writes need a token from POST /api/login.
@@ -49,15 +49,15 @@ async function validToken(request, env) {
   return same(enc.encode(b64url(sig)), enc.encode(m[2]));
 }
 
-// Valid game ids come from the published catalog, so the API never accepts unknown games.
-let ids = null;
-async function gameIds(env, request) {
-  if (!ids) {
+// Games come from the published catalog, so the API never accepts unknown ids.
+let games = null;
+async function gamesById(env, request) {
+  if (!games) {
     const res = await env.ASSETS.fetch(new URL('/catalog.json', request.url));
     if (!res.ok) throw new Error('catalog not available');
-    ids = new Set((await res.json()).games.map((g) => g.id));
+    games = new Map((await res.json()).games.map((g) => [g.id, g]));
   }
-  return ids;
+  return games;
 }
 
 async function body(request) {
@@ -106,7 +106,7 @@ async function login(request, env) {
 
 async function setFavorite(request, env) {
   const b = await body(request);
-  const known = await gameIds(env, request);
+  const known = await gamesById(env, request);
   if (!b || !known.has(b.id) || typeof b.on !== 'boolean') return fail(400, 'bad_request');
   const sql = b.on ? 'INSERT OR IGNORE INTO favorites (game_id) VALUES (?)' : 'DELETE FROM favorites WHERE game_id = ?';
   await env.DB.prepare(sql).bind(b.id).run();
@@ -116,7 +116,7 @@ async function setFavorite(request, env) {
 
 async function addPlay(request, env) {
   const b = await body(request);
-  const known = await gameIds(env, request);
+  const known = await gamesById(env, request);
   if (!b || !known.has(b.id)) return fail(400, 'bad_request');
   const r = await env.DB.prepare('INSERT INTO plays (game_id) VALUES (?) RETURNING id').bind(b.id).first();
   return json({ playId: r.id, ...(await gamePlays(env, b.id)) });
@@ -132,12 +132,49 @@ async function undoPlay(request, env) {
   return json(await gamePlays(env, r.game_id));
 }
 
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// Shared link: chats read the cover, title and description here; people go straight to the card.
+async function sharePage(id, env, request) {
+  const { origin } = new URL(request.url);
+  const g = (await gamesById(env, request)).get(id);
+  if (!g) return Response.redirect(`${origin}/`, 302);
+  const card = `/#game-${id}`;
+  const title = esc(g.title);
+  const desc = esc(g.description);
+  return new Response(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · Board Game Wall</title>
+<meta name="description" content="${desc}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Board Game Wall">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${desc}">
+<meta property="og:url" content="${origin}/game/${id}">
+<meta property="og:image" content="${origin}/share/${id}.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cover of ${title}">
+<meta name="twitter:card" content="summary_large_image">
+<script>location.replace('${card}')</script>
+</head>
+<body><p><a href="${card}">Open ${title}</a></p></body>
+</html>
+`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     const m = request.method;
     try {
       if (pathname === '/api/state' && m === 'GET') return await getState(env);
+      const shared = pathname.match(/^\/game\/(\d+)\/?$/);
+      if (shared && (m === 'GET' || m === 'HEAD')) return await sharePage(Number(shared[1]), env, request);
       if (!env.ADMIN_PASSWORD) return fail(503, 'not_configured');
       if (pathname === '/api/login' && m === 'POST') return await login(request, env);
       const route = { '/api/favorite': setFavorite, '/api/play': addPlay, '/api/play/undo': undoPlay }[pathname];
