@@ -6,7 +6,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
 
 **Live example:** https://board-game-catalog.fflaminio.workers.dev (site in English; the sample quick guides are in Italian)
 
-**Planning a game night?** [Game Grid](https://github.com/fflaminio/game-grid) lets your friends choose the dates and vote for the games of your wall.
+**Planning a game night?** [Game Grid](https://github.com/fflaminio/board-game-night-planner) lets your friends choose the dates and vote for the games of your wall.
 
 ![The wall of games with the analog filter panel](docs/images/wall-desktop.jpg)
 
