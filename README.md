@@ -28,7 +28,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
   - keep a play log with "Play it!": number of plays, share of all plays, last play.
   - Everyone can see them; only you can change them, with your password.
 - **Installable app**: on Android and Mac the site installs as an app with its own icon; it opens straight on the wall and works offline with the last version seen.
-- **Free to host**: GitHub and Cloudflare free plans, no server to manage. The AI assistant that reads your photos may have its own plan limits.
+- **Free from start to finish**: GitHub, Cloudflare and the AI assistant all work on their free plans, with no credit card and no server to manage. On a free AI plan a big collection takes more sessions, not money.
 
 ![A game card](docs/images/game-card-desktop.jpg)
 
@@ -57,7 +57,7 @@ From a slightly geeky board game lover to board game lovers: an open, free proje
 ## How it works
 
 ```
-Your photos ──(AI assistant + skill)──> Excel file + cover images
+Your photos ──(AI assistant + instructions)──> Excel file + covers
                                                 │ upload to GitHub
                                                 ▼
                     GitHub repository ──> Cloudflare builds and publishes your site
@@ -65,14 +65,14 @@ Your photos ──(AI assistant + skill)──> Excel file + cover images
                     favorites and plays <──> Cloudflare database
 ```
 
-- **Your catalog is one Excel file** with one row per game, plus one cover image per game.
-- **An AI assistant writes them for you.** It reads your photos, looks up each game on BoardGameGeek and follows the instructions in the included skill.
+- **Your catalog is one Excel file** with one row per game, plus one cover image per game. Covers are optional: a game without one gets a simple cover with its title.
+- **An AI assistant writes them for you.** It reads your photos, looks up each game on BoardGameGeek and follows the instructions in the included file `SKILL.md`.
 - **GitHub keeps your files.** Every time you change them there, Cloudflare checks the data and publishes the updated site in 1–2 minutes. If the data has an error, nothing is published and the previous version stays online.
 - **Favorites and plays are saved in a small Cloudflare database.** Your password is stored as a Cloudflare secret, never in the code.
 
 ## Make your own catalog
 
-**What you need:** a computer with a web browser, a phone or camera, about 30 minutes for the setup, plus the time the AI needs for your collection. No programming and no software to install.
+**What you need:** a computer with a web browser, a phone or camera, about 30 minutes for the setup, plus the time the AI needs for your collection. Free plans are enough for everything. No programming and no software to install.
 
 **How it goes:**
 
@@ -89,6 +89,7 @@ Your photos ──(AI assistant + skill)──> Excel file + cover images
 - Shoot each shelf straight on, with the titles on the box spines readable.
 - Prefer several close photos to one wide photo: about 10–15 boxes per photo.
 - Take a close-up of small boxes and of titles printed sideways or very small.
+- Optional, for the covers: photograph the front of each box, one box per photo, straight on. You can do it later, a few games at a time.
 
 ### Step 2. Create three free accounts
 
@@ -96,9 +97,17 @@ Your photos ──(AI assistant + skill)──> Excel file + cover images
 |---|---|---|
 | GitHub | https://github.com/signup | Enter email, password and a username. The username is public and appears in your addresses. Confirm the code GitHub sends by email. |
 | Cloudflare | https://dash.cloudflare.com/sign-up | Enter email and password and confirm your email. The free plan is enough and needs no credit card. |
-| Claude | https://claude.ai | Sign up, open **Settings → Capabilities** and turn on **Code execution and file creation** (it may be called **Create and edit files**). Claude needs it to create the Excel file and the images. |
+| Claude | https://claude.ai | Sign up: the free plan is enough. Open **Settings → Capabilities** and turn on **Code execution and file creation** (it may be called **Create and edit files**). Claude needs it to read and create the Excel file. |
 
-Another AI assistant can work too. It must read images, browse the web and create Excel and image files.
+**Prefer another AI assistant?** What the free plans allow (December 2026; limits change often):
+
+| Free plan | Good for | Limits to know |
+|---|---|---|
+| **Claude** (recommended) | the whole job | 20 files per chat; when you reach the usage limit, you wait up to 5 hours |
+| **Google Gemini**, https://gemini.google.com | the Excel file | 10 files per message; add the covers yourself ([step 6](#step-6-upload-your-catalog)) |
+| **ChatGPT**, https://chatgpt.com | adding one game now and then | 3 file uploads per day |
+
+This project was built with Claude; the other two have not been tested with it.
 
 ### Step 3. Put the demo site online: choose A or B
 
@@ -143,7 +152,7 @@ Cloudflare has created everything: the copy of the project on GitHub, the databa
 
 **B4. Publish the site**
 
-1. In Cloudflare, open **Workers & Pages → Create application** and choose **Import a repository**.
+1. In Cloudflare, open **Workers & Pages → Create application** and choose **GitHub** (it may be under **Import a repository**).
 2. Connect GitHub when asked and select your repository.
 3. Fill in the settings:
    - **Project name**: `board-game-catalog`. It must match `name` in `wrangler.jsonc`.
@@ -177,38 +186,53 @@ Your site shows the sample collection. Replace it with an empty catalog, ready f
 
 ### Step 5. Turn your photos into your catalog
 
-**Add the skill to Claude:**
+You need two files from the unzipped project:
 
-1. In the unzipped project, compress the folder `skills/board-game-catalog-from-photos` into a ZIP file.
-2. In Claude open **Customize → Skills**, click **+**, then **Create skill → Upload a skill**, and choose the ZIP.
+- `skills/board-game-catalog-from-photos/SKILL.md`: the instructions for the AI;
+- `templates/Giochi_in_scatola_FINALE.xlsx`: the empty catalog.
 
-If your plan does not allow custom skills, or you use another assistant, open the file `SKILL.md` instead and paste its text at the start of the chat.
+**First session:**
 
-**Build the catalog:**
+1. Start a new chat and attach the two files and your first photo, with about 10 games.
+2. Write:
 
-1. Start a new chat.
-2. Attach your photos and the empty template `templates/Giochi_in_scatola_FINALE.xlsx`. With many photos, send them in batches of about 10–20.
+   > Follow the instructions in SKILL.md. Build my catalog from this photo in the attached empty template, then give me the Excel file to download.
+
+3. The AI lists the games it found and asks about the boxes it could not read. Answer and confirm the list.
+4. Download the Excel file. It is your catalog so far: keep it safe.
+
+**Next sessions, until all your games are in:**
+
+1. Start a new chat: long chats use up a free plan faster.
+2. Attach `SKILL.md`, **your latest Excel file** (not the empty template) and the next photo.
 3. Write:
 
-   > Use the board-game-catalog-from-photos skill. Build my catalog from these photos in this empty template. Give me the Excel file and the cover images in ZIP files ready to upload to GitHub.
+   > Follow the instructions in SKILL.md. Add the games in this photo to my catalog, then give me the updated Excel file to download.
 
-4. Claude lists the games it found and asks about the boxes it could not read. Answer and confirm the list.
-5. Download the Excel file and the ZIP files with the images. Each ZIP holds at most 100 images, because GitHub accepts 100 files per upload.
+You do not have to finish first: you can go to step 6 after any session and add the other games later.
 
-A big collection is a long task: you can work one shelf at a time, asking Claude to add the new games to the same Excel file.
+**If something stops you:**
+
+- *You reach the usage limit*: wait for the time shown, then continue from your latest Excel file. Nothing is lost.
+- *The AI cannot return an Excel file*: ask for the new rows as a table with the same columns, then paste them into your Excel file. Do the same for the `Glossary` sheet.
+- *You have no Excel*: open and save the file with Google Sheets or LibreOffice, both free. Keep the `.xlsx` format and the file name.
+- *You prefer no AI at all*: fill in the Excel file by hand. `SKILL.md` explains every column.
+
+**Covers (optional).** Free chats often cannot download images from the web. Choose what suits you, even game by game:
+
+- **do nothing**: the site makes a simple cover with the title;
+- **use your photos**: name each photo of a box front with the game ID from the Excel file, in three digits: `001.jpg`, `002.jpg`. JPG, PNG and WebP work; the site resizes them. iPhone photos in HEIC format must be saved as JPG first;
+- **ask Claude**: attach the photos of the box fronts and ask it to crop them and give you a ZIP file with the covers.
 
 ### Step 6. Upload your catalog
 
-Upload the images first, then the Excel file.
-
-1. **Add your images:**
-   - unzip each image ZIP: inside you find a `public` folder;
-   - on your repository's main page click **Add file → Upload files**;
-   - drag that `public` folder onto the page and click **Commit changes**;
-   - repeat for every ZIP.
-2. **Add the Excel file:**
-   - open the folder `data`, then **Add file → Upload files**;
+1. **Add the Excel file:**
+   - in your repository open the folder `data`, then **Add file → Upload files**;
    - drag `Giochi_in_scatola_FINALE.xlsx` (same name: it replaces the empty one) and click **Commit changes**.
+2. **Add the covers, if you have them:**
+   - put them in a folder named `covers` on your computer (a ZIP from Claude already contains it: unzip it);
+   - in your repository open the folder `public`, then **Add file → Upload files**;
+   - drag the whole `covers` folder onto the page and click **Commit changes**. GitHub accepts up to 100 files at a time.
 3. **Check:**
    - in Cloudflare open your Worker → **Deployments**: after 1–2 minutes the latest one is successful;
    - open your site and refresh the page: your games are there.
@@ -216,10 +240,12 @@ Upload the images first, then the Excel file.
 ## Keep your catalog up to date
 
 - **Add a game:**
-  - in Claude, attach your current Excel file and write: *Use the board-game-catalog-from-photos skill to add this game:* followed by its name, its BoardGameGeek link or a photo of the box;
-  - upload the new cover, the new thumbnail and the Excel file as in step 6.
-- **Add a quick guide**: ask Claude to write the setup checklist and rules recap from the game's rulebook into the `QuickGuide` sheet (rules in the skill), then upload the Excel file.
-- **Fix a detail**: edit the Excel file and upload it again to `data`. The rules for each column are in the skill.
+  - in a new chat, attach `SKILL.md` and your current Excel file and write: *Follow the instructions in SKILL.md and add this game:* followed by its name, its BoardGameGeek link or a photo of the box;
+  - upload the Excel file, and the cover if you have one, as in step 6.
+- **Add or change a cover**: name the image with the game ID, like `007.jpg`, and upload it as in step 6. If the game already has a `.webp` cover, delete that file from `public/covers` (and from `public/covers/thumbs`, if present).
+- **Skip attaching `SKILL.md` every time** (optional, Claude only, free plan included): compress the folder `skills/board-game-catalog-from-photos` into a ZIP file, then in Claude open **Customize → Skills → + → Create skill → Upload a skill**. If you see **Plugins** instead of **Customize**, use **Plugins → Add → Upload plugin**.
+- **Add a quick guide**: attach `SKILL.md`, your Excel file and the rulebook PDF, and ask for the setup checklist and rules recap in the `QuickGuide` sheet. Then upload the Excel file.
+- **Fix a detail**: edit the Excel file and upload it again to `data`. The rules for each column are in `SKILL.md`.
 - **Favorites and plays**: on your site, open a game. Tap the heart, or **Play it!** after a game night. The password is asked once per visit. **Undo** removes a play recorded by mistake within 10 seconds.
 - **Install the app**:
   - Android (Chrome): open your site → menu **⋮ → Add to home screen → Install**;
@@ -233,6 +259,8 @@ Upload the images first, then the Excel file.
 | What you see | What to do |
 |---|---|
 | The site does not change after an upload | Open your Worker → **Deployments** → latest build → log. Under **ERRORS**, each line names the Excel row, the game ID and what to fix. Fix the Excel file and upload it again, then refresh the page with Ctrl+F5. Lines under **WARNINGS** do not stop publishing. |
+| You cannot fix an error yourself | Copy the lines under **ERRORS** into the AI chat with `SKILL.md` and your Excel file, and ask for a corrected file. |
+| A game shows a cover with only its title | It has no cover yet, or the image name does not match its ID: use `007.jpg` for game 7. |
 | Build error about the database (option B) | `database_id` in `wrangler.jsonc` is still the original one: repeat B3. |
 | Build error about the Worker name (option B) | The project name in Cloudflare must be `board-game-catalog`, as in `wrangler.jsonc`. |
 | "The password is not set up yet" | The `ADMIN_PASSWORD` secret is missing: see B5. |
@@ -247,11 +275,11 @@ The site is plain HTML, CSS and JavaScript, with no framework. The build reads t
 |---|---|
 | `data/` | catalog Excel: sheet `Giochi` (one row per game), sheet `Glossary` (definitions) and sheet `QuickGuide` (optional quick guides) |
 | `templates/` | the same Excel file, empty, to start a catalog from scratch |
-| `public/` | website: `index.html`, `css/`, `js/`, `fonts/`, `covers/` and `covers/thumbs/`; app install: `manifest.webmanifest`, `sw.js`, `icons/` |
-| `scripts/build-catalog.mjs` | Excel → `public/catalog.json` and `public/guides/<id>.json` (generated, not versioned), with validation |
+| `public/` | website: `index.html`, `css/`, `js/`, `fonts/`, `covers/` and `covers/thumbs/` (thumbnails are optional); app install: `manifest.webmanifest`, `sw.js`, `icons/` |
+| `scripts/build-catalog.mjs` | Excel → `public/catalog.json` and `public/guides/<id>.json` (generated, not versioned), with validation. Prepares missing covers and thumbnails in `public/covers-auto/` |
 | `src/worker.js` | API: `/api/state`, `/api/login`, `/api/favorite`, `/api/play`, `/api/play/undo` |
 | `migrations/` | D1 tables |
-| `skills/board-game-catalog-from-photos/` | AI skill: photos → Excel, covers and thumbnails |
+| `skills/board-game-catalog-from-photos/` | AI instructions (also a Claude skill): photos → Excel and covers |
 | `wrangler.jsonc`, `.dev.vars.example` | Cloudflare configuration; the password secret |
 
 Run it locally with Node.js 20 or later:
@@ -272,7 +300,7 @@ npx wrangler dev
 - **Quick guides**: short summaries of the official rulebooks, which belong to their publishers. The game card links to the full rulebook when available.
 - **Cover images**: they belong to their publishers. The sample covers are included only as a demo: use covers of your own games.
 - **Music**: links point to [Melodice](https://melodice.org) playlists.
-- **Fonts**: Fredoka, Nunito and Share Tech Mono are under the SIL Open Font License (see `public/fonts/LICENSES.txt`).
+- **Fonts**: Fredoka, Nunito and Share Tech Mono are under the SIL Open Font License (see `public/fonts/LICENSES.txt`); `scripts/fonts/` holds a copy of Fredoka for the title covers.
 
 ## License
 

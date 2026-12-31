@@ -1,6 +1,7 @@
 // Converts data/Giochi_in_scatola_FINALE.xlsx (sheet "Giochi") into public/catalog.json,
 // and sheet "QuickGuide" (optional) into public/guides/<id>.json.
-// Also draws public/share/<id>.jpg, the picture shown by chats when a game link is shared.
+// Covers: a JPG or PNG becomes WebP, a missing thumbnail is made, a game with no cover gets one with its title
+// (all in public/covers-auto/). Also draws public/share/<id>.jpg, the picture shown by chats when a game link is shared.
 // Run with: npm run build  (Cloudflare runs it at every deploy).
 // If the data has errors it stops the build and publishes nothing.
 // Messages are in English for everyone who reuses the project.
@@ -16,6 +17,8 @@ const XLSX_FILE = join(ROOT, 'data', 'Giochi_in_scatola_FINALE.xlsx');
 const SHEET = 'Giochi';
 const COVERS_DIR = join(ROOT, 'public', 'covers');
 const THUMBS_DIR = join(COVERS_DIR, 'thumbs');
+const AUTO_DIR = join(ROOT, 'public', 'covers-auto');
+const TITLE_FONT = join(ROOT, 'scripts', 'fonts', 'fredoka-latin-wght.ttf');
 const OUT_FILE = join(ROOT, 'public', 'catalog.json');
 const GUIDES_DIR = join(ROOT, 'public', 'guides');
 const SHARE_DIR = join(ROOT, 'public', 'share');
@@ -178,6 +181,7 @@ const thumbFiles = new Set(existsSync(THUMBS_DIR) ? readdirSync(THUMBS_DIR) : []
 const usedCovers = new Set();
 const seenIds = new Set();
 const games = [];
+const autoCovers = []; // images to prepare in public/covers-auto/
 
 for (let r = 2; r <= ws.rowCount; r++) {
   const row = ws.getRow(r);
@@ -245,18 +249,22 @@ for (let r = 2; r <= ws.rowCount; r++) {
   if (!musicUrl || !validUrl(musicUrl)) err(`Music Board link missing or invalid: "${musicUrl}"`);
   const music = { url: musicUrl, status: text(get('musicStatus')) };
 
-  // copertina
-  const coverName = `${String(idNum).padStart(3, '0')}.webp`;
-  if (Number.isInteger(idNum)) {
-    if (coverFiles.has(coverName)) usedCovers.add(coverName);
-    else err(`cover missing: public/covers/${coverName}`);
-    if (coverFiles.has(coverName) && !thumbFiles.has(coverName)) warn(`thumbnail missing: public/covers/thumbs/${coverName} (the full cover is used: slower site)`);
-  }
+  // copertina: 007.webp, altrimenti 007.jpg/.jpeg/.png, altrimenti una con il titolo
+  const num = String(idNum).padStart(3, '0');
+  const coverName = `${num}.webp`;
+  const coverFile = [...coverFiles].find((f) => f === coverName)
+    ?? [...coverFiles].find((f) => /\.(webp|jpe?g|png)$/i.test(f) && f.replace(/\.\w+$/, '') === num);
+  if (coverFile) usedCovers.add(coverFile);
+  else if (Number.isInteger(idNum)) warn(`no cover: one with the title is used (to add yours, upload public/covers/${num}.jpg)`);
+  const ready = coverFile === coverName;
+  const hasThumb = ready && thumbFiles.has(coverName);
 
   // celle gialle = valori stimati
   const estimated = [];
   for (const key of ESTIMABLE) if (isYellow(get(key))) estimated.push(key);
   if (isYellow(get('rulebookUrl')) && rbUrl) estimated.push('rulebook');
+
+  if (!hasThumb) autoCovers.push({ name: coverName, title, file: coverFile, ready, label });
 
   games.push({
     id: idNum,
@@ -279,13 +287,13 @@ for (let r = 2; r <= ws.rowCount; r++) {
     macroCategories,
     rulebook,
     music,
-    cover: `covers/${coverName}`,
-    thumb: thumbFiles.has(coverName) ? `covers/thumbs/${coverName}` : `covers/${coverName}`,
+    cover: `${ready ? 'covers' : 'covers-auto'}/${coverName}`,
+    thumb: `${hasThumb ? 'covers' : 'covers-auto'}/thumbs/${coverName}`,
     estimated,
   });
 }
 
-for (const f of coverFiles) if (f.endsWith('.webp') && !usedCovers.has(f)) warnings.push(`cover with no game in the Excel file: ${f}`);
+for (const f of coverFiles) if (/\.(webp|jpe?g|png|heic)$/i.test(f) && !usedCovers.has(f)) warnings.push(`cover not used: ${f} (name it with the game ID, like 007.jpg; formats: JPG, PNG, WebP)`);
 if (!games.length) warnings.push('The catalog is empty: the site shows an empty wall until you add games.');
 
 // ---------- glossario (definizioni di Mechanic e Category) ----------
@@ -366,6 +374,8 @@ if (qws) {
 }
 for (const g of games) g.guide = guides.has(g.id);
 
+if (!errors.length) await prepareCovers();
+
 if (warnings.length) {
   console.warn(`\nWARNINGS (${warnings.length}): the site is published anyway`);
   warnings.forEach((w) => console.warn(`  - ${w}`));
@@ -391,6 +401,34 @@ await Promise.all(games.map(async (g) => {
 console.log(
   `OK: ${games.length} games, ${Object.keys(glossary.mechanics).length} mechanics, ${Object.keys(glossary.categories).length} categories, ${guides.size} quick guides -> public/catalog.json`,
 );
+
+// Unreadable images are errors, so the site never shows a broken cover.
+async function prepareCovers() {
+  rmSync(AUTO_DIR, { recursive: true, force: true });
+  if (!autoCovers.length) return;
+  mkdirSync(join(AUTO_DIR, 'thumbs'), { recursive: true });
+  for (const { name, title, file, ready, label } of autoCovers) {
+    try {
+      // rotate() applies the orientation saved by phones
+      const image = file
+        ? await sharp(join(COVERS_DIR, file)).rotate().resize(800, 800, { fit: 'inside', withoutEnlargement: true }).toBuffer()
+        : await titleCover(title);
+      if (!ready) await sharp(image).webp({ quality: 80 }).toFile(join(AUTO_DIR, name));
+      await sharp(image).resize(320, 320, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 75 }).toFile(join(AUTO_DIR, 'thumbs', name));
+    } catch (e) {
+      errors.push(`${label}: cannot read the cover public/covers/${file} (${e.message}): upload it again as JPG or PNG`);
+    }
+  }
+}
+
+async function titleCover(title) {
+  const safe = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const label = await sharp({
+    text: { text: `<span foreground="#3B2415">${safe}</span>`, font: 'Fredoka Light, Fredoka', fontfile: TITLE_FONT, width: 640, height: 440, align: 'center', rgba: true },
+  }).png().toBuffer();
+  const fitted = await sharp(label).resize(640, 440, { fit: 'inside', withoutEnlargement: true }).toBuffer();
+  return sharp({ create: { width: 800, height: 800, channels: 3, background: '#DFCEA6' } }).composite([{ input: fitted }]).png().toBuffer();
+}
 
 function fail() {
   console.error(`\nERRORS (${errors.length}): catalog NOT generated, deploy stopped. The site online is unchanged.`);
