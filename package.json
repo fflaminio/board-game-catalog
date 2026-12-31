@@ -2,7 +2,8 @@
   "name": "board-game-catalog",
   "version": "1.0.0",
   "private": true,
-  "description": "Board Game Wall: a public catalog of a board game collection",
+  "description": "Board game collection catalog from photos, with BoardGameGeek data",
+  "keywords": ["board-games", "boardgamegeek", "collection", "catalog", "cloudflare-workers"],
   "license": "MIT",
   "scripts": {
     "build": "node scripts/build-catalog.mjs",

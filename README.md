@@ -1,10 +1,12 @@
-# Board Game Wall from photos
+# Board Game Wall: a board game collection catalog from photos
 
 Create a responsive catalog of your own board game collection, simply by photographing your games on their shelves.
 
 From a slightly geeky board game lover to board game lovers: an open, free project, built with free tools.
 
 **Live example:** https://board-game-catalog.fflaminio.workers.dev (site in English; the sample quick guides are in Italian)
+
+**Planning a game night?** [Game Grid](https://github.com/fflaminio/board-game-night-planner) lets your friends choose the dates and vote for the games of your wall.
 
 ![The wall of games with the analog filter panel](docs/images/wall-desktop.jpg)
 
